@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <h2>Promise All</h2>
+    <button id="startBtn">Load Resorces</button>
+    <p id="output"></p>
+    
+</body>
+<script>
+    function task(name,time){
+        return new Promise(function(resolve){
+            setTimeout(function(){
+                resolve(name + " loaded");
+            },time);
+        });
+    }
+    document.getElementById("startBtn").addEventListener("click",function(){
+        let p1 = task("User Data",1000);
+        let p2 = task("Posts",1500);
+        let p3 = task("Comments",1200);
+
+        Promise.all([p1,p2,p3])
+        .then(function(results){
+            document.getElementById("output").innerText = results.join(" | ");
+        })
+    });
+</script>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Promise Demo</title>
+</head>
+<body>
+  <h2>Promise Demo</h2>
+  <button id="loadbtn">Load Data</button>
+  <p id="output"></p>
+
+  <script>
+    function fetchData() {
+      return new Promise(function (resolve, reject) {
+        setTimeout(function () {          
+          let success = true;
+
+          if (success) {
+            resolve("Data loaded successfully!");
+          } else {
+            reject("Failed to load data.");
+          }
+        }, 2000);
+      });
+    }
+
+    document.getElementById("loadbtn").addEventListener("click", function () {  
+      document.getElementById("output").textContent = "Loading data…";
+
+      fetchData()
+        .then(function (result) {
+          document.getElementById("output").innerText = result;  
+        })
+        .catch(function (error) {
+          document.getElementById("output").innerText = error;   
+        });
+    });
+  </script>
+</body>
+</html>

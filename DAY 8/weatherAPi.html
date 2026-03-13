@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Weather Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --error-bg: rgba(239, 68, 68, 0.1);
+            --error-border: rgba(239, 68, 68, 0.3);
+            --error-text: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, var(--bg-color), #1e1b4b);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .weather-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            width: 100%;
+        }
+
+        /* Card Styles */
+        .weather-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .weather-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .city-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            letter-spacing: 1px;
+        }
+
+        .weather-emoji {
+            font-size: 4rem;
+            margin: 1rem 0;
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .temperature {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .temperature span {
+            font-size: 1.5rem;
+            margin-top: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        .condition {
+            font-size: 1.1rem;
+            color: var(--accent);
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+
+        /* Loading State */
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--card-border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* Error State */
+        .error-card {
+            background: var(--error-bg);
+            border-color: var(--error-border);
+        }
+
+        .error-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .error-message {
+            color: var(--error-text);
+            font-size: 1rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .retry-btn {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--error-text);
+            border: 1px solid var(--error-border);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .retry-btn:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        .actions {
+            margin-top: 3rem;
+            text-align: center;
+        }
+
+        .refresh-all-btn {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .refresh-all-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+        }
+
+        .refresh-all-btn:active {
+            transform: translateY(1px);
+        }
+
+        .refresh-icon {
+            transition: transform 0.5s ease;
+        }
+
+        .refresh-all-btn.spinning .refresh-icon {
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Global Weather</h1>
+            <p class="subtitle">Fetching real-time conditions using Promise.all</p>
+        </header>
+
+        <div class="weather-grid" id="weather-grid">
+            <!-- Cards will be injected here via JavaScript -->
+        </div>
+
+        <div class="actions">
+            <button class="refresh-all-btn" id="refresh-btn">
+                <svg class="refresh-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 2v6h-6"></path>
+                    <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
+                    <path d="M3 22v-6h6"></path>
+                    <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
+                </svg>
+                Refresh Data
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // List of cities with their coordinates
+        const cities = [
+            { name: 'Tokyo, JP', lat: 35.6895, lon: 139.6917 },
+            { name: 'London, UK', lat: 51.5085, lon: -0.1257 },
+            { name: 'New York, US', lat: 40.7128, lon: -74.0060 }
+        ];
+
+        const grid = document.getElementById('weather-grid');
+        const refreshBtn = document.getElementById('refresh-btn');
+
+        // WMO Weather interpretation codes mapping
+        function getWeatherDetails(code) {
+            const codes = {
+                0: { text: 'Clear Sky', emoji: '☀️' },
+                1: { text: 'Mainly Clear', emoji: '🌤️' },
+                2: { text: 'Partly Cloudy', emoji: '⛅' },
+                3: { text: 'Overcast', emoji: '☁️' },
+                45: { text: 'Fog', emoji: '🌫️' },
+                48: { text: 'Depositing Rime Fog', emoji: '🌫️' },
+                51: { text: 'Light Drizzle', emoji: '🌧️' },
+                53: { text: 'Moderate Drizzle', emoji: '🌧️' },
+                55: { text: 'Dense Drizzle', emoji: '🌧️' },
+                56: { text: 'Light Freezing Drizzle', emoji: '🌧️❄️' },
+                57: { text: 'Dense Freezing Drizzle', emoji: '🌧️❄️' },
+                61: { text: 'Slight Rain', emoji: '🌧️' },
+                63: { text: 'Moderate Rain', emoji: '🌧️' },
+                65: { text: 'Heavy Rain', emoji: '🌧️' },
+                66: { text: 'Light Freezing Rain', emoji: '🌧️❄️' },
+                67: { text: 'Heavy Freezing Rain', emoji: '🌧️❄️' },
+                71: { text: 'Slight Snow', emoji: '❄️' },
+                73: { text: 'Moderate Snow', emoji: '❄️' },
+                75: { text: 'Heavy Snow', emoji: '❄️' },
+                77: { text: 'Snow Grains', emoji: '❄️' },
+                80: { text: 'Slight Rain Showers', emoji: '🌦️' },
+                81: { text: 'Moderate Rain Showers', emoji: '🌦️' },
+                82: { text: 'Violent Rain Showers', emoji: '⛈️' },
+                85: { text: 'Slight Snow Showers', emoji: '🌨️' },
+                86: { text: 'Heavy Snow Showers', emoji: '🌨️' },
+                95: { text: 'Thunderstorm', emoji: '⛈️' },
+                96: { text: 'Thunderstorm with Hail', emoji: '⛈️🧊' },
+                99: { text: 'Thunderstorm with Heavy Hail', emoji: '⛈️🧊' }
+            };
+            return codes[code] || { text: 'Unknown', emoji: '❓' };
+        }
+
+        // Render loading skeletons
+        function renderLoading() {
+            grid.innerHTML = '';
+            cities.forEach(city => {
+                const card = document.createElement('div');
+                card.className = 'weather-card';
+                card.innerHTML = `
+                    <div class="city-name">${city.name}</div>
+                    <div class="loading-container">
+                        <div class="spinner"></div>
+                        <div class="loading-text">Fetching live API...</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Create individual weather card
+        function createWeatherCard(city, weatherData) {
+            const details = getWeatherDetails(weatherData.weathercode);
+            return `
+                <div class="weather-card">
+                    <div class="city-name">${city.name}</div>
+                    <div class="weather-emoji">${details.emoji}</div>
+                    <div class="temperature">
+                        ${Math.round(weatherData.temperature)}<span>°C</span>
+                    </div>
+                    <div class="condition">${details.text}</div>
+                </div>
+            `;
+        }
+
+        // Create individual error card
+        function createErrorCard(city) {
+            return `
+                <div class="weather-card error-card">
+                    <div class="city-name">${city.name}</div>
+                    <div class="error-icon">⚠️</div>
+                    <div class="error-message">Failed to fetch data.</div>
+                    <button class="retry-btn" onclick="fetchWeatherData()">Try Again</button>
+                </div>
+            `;
+        }
+
+        // Delay function to simulate network latency and show off the spinner
+        const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        // Fetch weather data for all cities
+        async function fetchWeatherData() {
+            refreshBtn.classList.add('spinning');
+            refreshBtn.disabled = true;
+            renderLoading();
+
+            try {
+                // Map over cities to create an array of fetch Promises
+                const fetchPromises = cities.map(city => {
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current_weather=true`;
+
+                    return fetch(url).then(async response => {
+                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                        return response.json();
+                    });
+                });
+
+                // Simulate minimum 1 second delay so the UI doesn't flicker instantly
+                await delay(1000);
+
+                // SIMULTANEOUS FETCH WITH PROMISE.ALL
+                const results = await Promise.all(fetchPromises);
+
+                // Render success
+                grid.innerHTML = '';
+                results.forEach((data, index) => {
+                    const city = cities[index];
+                    grid.innerHTML += createWeatherCard(city, data.current_weather);
+                });
+
+            } catch (error) {
+                console.error("Error fetching weather data:", error);
+
+                // Render error state for all cards if Promise.all fails 
+                // Alternatively, we could use Promise.allSettled to handle individual failures
+                grid.innerHTML = '';
+                cities.forEach(city => {
+                    grid.innerHTML += createErrorCard(city);
+                });
+            } finally {
+                refreshBtn.classList.remove('spinning');
+                refreshBtn.disabled = false;
+            }
+        }
+
+        // Event listener for manual refresh
+        refreshBtn.addEventListener('click', fetchWeatherData);
+
+        // Initial load
+        window.addEventListener('DOMContentLoaded', fetchWeatherData);
+    </script>
+</body>
+
+</html>
